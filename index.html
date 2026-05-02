@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a0e27">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TennisMate">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>TennisMate</title>
+<style>
+  :root {
+    --bg: #0a0e27;
+    --bg-2: #131938;
+    --bg-3: #1e2548;
+    --surface: #1a1f3d;
+    --text: #ffffff;
+    --text-dim: rgba(255,255,255,0.65);
+    --text-faint: rgba(255,255,255,0.4);
+    --border: rgba(255,255,255,0.08);
+    --accent: #22c55e;
+    --blue: #3b82f6;
+    --blue-d: #1e40af;
+    --red: #ef4444;
+    --red-d: #b91c1c;
+    --orange: #f97316;
+    --orange-d: #c2410c;
+    --green: #22c55e;
+    --green-d: #15803d;
+    --purple: #7c3aed;
+    --purple-d: #5b21b6;
+    --darkred: #991b1b;
+    --darkred-d: #7f1d1d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  input, textarea, select {
+    font-family: inherit;
+    width: 100%;
+    background: var(--bg-3);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 15px;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 80px; }
+  label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .field { margin-bottom: 14px; }
+
+  #app {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 70px;
+  }
+  #app::-webkit-scrollbar { display: none; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: max(12px, env(safe-area-inset-top)) 18px 14px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+  .topbar.with-bg-blue { background: linear-gradient(135deg, #1e3a8a 0%, #0a0e27 100%); }
+  .topbar.with-bg-red { background: linear-gradient(135deg, #991b1b 0%, #0a0e27 100%); }
+  .topbar.with-bg-orange { background: linear-gradient(135deg, #c2410c 0%, #0a0e27 100%); }
+  .topbar.with-bg-green { background: linear-gradient(135deg, #15803d 0%, #0a0e27 100%); }
+  .topbar.with-bg-purple { background: linear-gradient(135deg, #5b21b6 0%, #0a0e27 100%); }
+  .topbar.with-bg-darkred { background: linear-gradient(135deg, #7f1d1d 0%, #0a0e27 100%); }
+
+  .back-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .topbar h1 {
+    font-size: 17px;
+    font-weight: 700;
+    flex: 1;
+  }
+  .topbar .topbar-action {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .hero {
+    padding: 8px 18px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero h2 {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.5px;
+    position: relative;
+    z-index: 1;
+  }
+  .hero p {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 8px;
+    position: relative;
+    z-index: 1;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -40px;
+    right: -40px;
+    width: 160px;
+    height: 160px;
+    background: radial-gradient(circle, rgba(34,197,94,0.4) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-faint);
+    padding: 18px 18px 10px;
+  }
+
+  /* Bottom navigation */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    max-width: 480px;
+    margin: 0 auto;
+    background: rgba(10, 14, 39, 0.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+    z-index: 50;
+  }
+  .nav-tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 0;
+    color: var(--text-faint);
+    font-size: 10px;
+    font-weight: 600;
+    transition: color 0.15s;
+  }
+  .nav-tab.active { color: var(--accent); }
+  .nav-tab svg { width: 22px; height: 22px; }
+
+  /* Hot Shots tile cards (home) */
+  .home-grid {
+    padding: 4px 18px 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .home-tile {
+    aspect-ratio: 1.1;
+    border-radius: 18px;
+    padding: 16px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .home-tile.full { grid-column: 1 / -1; aspect-ratio: 2.4; }
+  .home-tile::after {
+    content: '';
+    position: absolute;
+    bottom: -40%;
+    right: -30%;
+    width: 80%;
+    height: 100%;
+    background: rgba(255,255,255,0.13);
+    border-radius: 50%;
+  }
+  .home-tile-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    position: relative;
+    z-index: 1;
+  }
+  .home-tile-name {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.1;
+    position: relative;
+    z-index: 1;
+  }
+  .home-tile-sub {
+    font-size: 11px;
+    opacity: 0.85;
+    margin-top: 2px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Stage chips row */
+  .stage-row {
+    display: flex;
+    gap: 8px;
+    padding: 8px 18px 4px;
+    overflow-x: auto;
+  }
+  .stage-row::-webkit-scrollbar { display: none; }
+  .stage-chip {
+    flex-shrink: 0;
+    padding: 9px 16px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: var(--surface);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .stage-chip.active { color: white; border-color: transparent; }
+
+  /* Activities grid */
+  .activities-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 10px 18px 16px;
+  }
+  .activity-card {
+    aspect-ratio: 1;
+    border-radius: 16px;
+    padding: 12px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.1s;
+  }
+  .activity-card:active { transform: scale(0.97); }
+  .activity-card::after {
+    content: '';
+    position: absolute;
+    bottom: -30%;
+    right: -30%;
+    width: 80%;
+    height: 80%;
+    background: rgba(255,255,255,0.13);
+    border-radius: 50%;
+  }
+  .activity-num {
+    font-size: 28px;
+    font-weight: 800;
+    opacity: 0.4;
+    position: relative;
+  }
+  .activity-name {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.15;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Activity detail */
+  .detail-hero {
+    border-radius: 0 0 24px 24px;
+    padding: 0 22px 26px;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+  .detail-hero::after {
+    content: '';
+    position: absolute;
+    top: -20%;
+    right: -20%;
+    width: 60%;
+    height: 100%;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+  }
+  .detail-stage-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    position: relative;
+    z-index: 1;
+  }
+  .detail-hero h2 {
+    font-size: 28px;
+    font-weight: 800;
+    margin-top: 10px;
+    line-height: 1.1;
+    position: relative;
+    z-index: 1;
+  }
+  .detail-section {
+    padding: 18px 18px 4px;
+  }
+  .detail-section h3 {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .detail-section h3 .dot {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+  }
+  .detail-section p {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .detail-section .equipment-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .equipment-pill {
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .video-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    color: white;
+    text-decoration: none;
+  }
+  .video-link-icon {
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .video-link-text { flex: 1; }
+  .video-link-text .t { font-size: 14px; font-weight: 700; }
+  .video-link-text .s { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+  /* Term list */
+  .term-list {
+    padding: 10px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .term-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .term-card.active {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, rgba(34,197,94,0.15) 0%, var(--surface) 60%);
+  }
+  .term-card-info .name { font-size: 15px; font-weight: 700; }
+  .term-card-info .dates { font-size: 12px; color: var(--text-dim); margin-top: 3px; }
+  .term-badge {
+    background: var(--accent);
+    color: #001a0a;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+
+  /* Login screens */
+  .center-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 32px 22px max(32px, env(safe-area-inset-bottom));
+    background: radial-gradient(circle at 20% 0%, rgba(34,197,94,0.25) 0%, transparent 50%), var(--bg);
+  }
+  .logo {
+    width: 80px; height: 80px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, var(--accent) 0%, #15803d 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 30px rgba(34,197,94,0.3);
+  }
+  .logo svg { width: 44px; height: 44px; color: white; }
+  .center-screen h1 {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 6px;
+  }
+  .center-screen .tagline {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 36px;
+    text-align: center;
+  }
+  .role-options {
+    width: 100%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .role-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: transform 0.1s;
+  }
+  .role-btn:active { transform: scale(0.98); }
+  .role-btn-icon {
+    width: 46px; height: 46px;
+    border-radius: 14px;
+    background: var(--bg-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .role-btn-text .t { font-size: 16px; font-weight: 700; }
+  .role-btn-text .s { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+  .login-form {
+    width: 100%;
+    max-width: 360px;
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    transition: transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--accent);
+    color: #001a0a;
+  }
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-danger {
+    background: var(--red);
+    color: white;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-dim);
+  }
+
+  /* Admin */
+  .admin-grid {
+    padding: 4px 18px 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .admin-tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    aspect-ratio: 1.05;
+    transition: transform 0.1s;
+  }
+  .admin-tile:active { transform: scale(0.97); }
+  .admin-tile-icon {
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    background: var(--bg-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+  }
+  .admin-tile-name { font-size: 15px; font-weight: 700; }
+  .admin-tile-count { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+  /* Item list (for admin lists) */
+  .item-list {
+    padding: 6px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .item-color-bar {
+    width: 4px;
+    height: 36px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .item-info { flex: 1; min-width: 0; }
+  .item-info .name {
+    font-size: 14px;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .item-info .meta {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+  .item-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .icon-btn {
+    width: 32px; height: 32px;
+    border-radius: 9px;
+    background: var(--bg-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+  .icon-btn.danger { color: var(--red); }
+
+  .fab {
+    position: fixed;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    right: 18px;
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #001a0a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(34,197,94,0.4);
+    z-index: 40;
+  }
+
+  .empty {
+    padding: 50px 18px;
+    text-align: center;
+    color: var(--text-dim);
+  }
+  .empty .icon { font-size: 36px; margin-bottom: 8px; opacity: 0.5; }
+  .empty .text { font-size: 14px; }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    animation: fadeIn 0.2s;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--bg-2);
+    width: 100%;
+    max-width: 480px;
+    border-radius: 22px 22px 0 0;
+    padding: 22px 22px max(22px, env(safe-area-inset-bottom));
+    max-height: 88vh;
+    overflow-y: auto;
+    animation: slideUp 0.25s;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal h3 {
+    font-size: 19px;
+    font-weight: 800;
+    margin-bottom: 16px;
+  }
+  .modal .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .modal .actions .btn { flex: 1; }
+
+  .toast {
+    position: fixed;
+    bottom: calc(90px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: white;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 200;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    animation: toastIn 0.25s;
+  }
+  @keyframes toastIn { from { transform: translateX(-50%) translateY(20px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+
+  .checkbox-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 240px;
+    overflow-y: auto;
+    background: var(--bg-3);
+    border-radius: 12px;
+    padding: 8px;
+  }
+  .checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .checkbox-item:hover { background: rgba(255,255,255,0.05); }
+  .checkbox-item input { width: auto; padding: 0; margin: 0; accent-color: var(--accent); }
+
+  .selected-count {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="bottom-nav-container"></div>
+  <div id="modal-container"></div>
+  <div id="toast-container"></div>
+
+<script>
+/* ========================================
+   TENNISMATE PWA — single-file app
+   ======================================== */
+
+// ---------- Storage ----------
+const KEY = {
+  users: 'tm_users',
+  coaches: 'tm_coaches',
+  terms: 'tm_terms',
+  activities: 'tm_activities',
+  classes: 'tm_classes',
+  session: 'tm_session',
+  seeded: 'tm_seeded_v3'
+};
+const load = (k, def) => {
+  try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }
+  catch { return def; }
+};
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------- Stage / Section meta ----------
+const STAGES = {
+  blue:         { label: 'Blue Stage',     color: '#3b82f6', dark: '#1e40af', section: 'hotshots' },
+  red:          { label: 'Red Stage',      color: '#ef4444', dark: '#b91c1c', section: 'hotshots' },
+  orange:       { label: 'Orange Stage',   color: '#f97316', dark: '#c2410c', section: 'hotshots' },
+  green:        { label: 'Green Stage',    color: '#22c55e', dark: '#15803d', section: 'hotshots' },
+  intermediate: { label: 'Intermediate',   color: '#8b5cf6', dark: '#6d28d9', section: 'adults' },
+  advanced:     { label: 'Advanced',       color: '#7c3aed', dark: '#5b21b6', section: 'adults' },
+  squad:        { label: 'Squads',         color: '#991b1b', dark: '#7f1d1d', section: 'squads' }
+};
+const SECTIONS = {
+  hotshots: { label: 'Hot Shots',  stages: ['blue', 'red', 'orange', 'green'], color: '#22c55e' },
+  adults:   { label: 'Adults',     stages: ['intermediate', 'advanced'],       color: '#7c3aed' },
+  squads:   { label: 'Squads',     stages: ['squad'],                          color: '#991b1b' }
+};
+
+// ---------- Seed data ----------
+function seed() {
+  if (load(KEY.seeded, false)) return;
+
+  // Default admin
+  save(KEY.users, [{ id: uid(), username: 'admin', password: 'admin', role: 'admin' }]);
+
+  // Coaches
+  const coaches = [
+    { id: uid(), name: 'Holman Fletcher',  email: 'holman.fletcher@club.com',  pin: '1234' },
+    { id: uid(), name: 'Avery Sinclair',   email: 'avery.sinclair@club.com',   pin: '2580' },
+    { id: uid(), name: 'Marco Devlin',     email: 'marco.devlin@club.com',     pin: '4321' },
+    { id: uid(), name: 'Tasha Whitford',   email: 'tasha.whitford@club.com',   pin: '0420' }
+  ];
+  save(KEY.coaches, coaches);
+
+  // Terms (4 per year)
+  const terms = [
+    { id: uid(), name: 'Term 1 — 2026', startDate: '2026-01-15', endDate: '2026-04-10', active: false },
+    { id: uid(), name: 'Term 2 — 2026', startDate: '2026-04-20', endDate: '2026-07-15', active: true  },
+    { id: uid(), name: 'Term 3 — 2026', startDate: '2026-07-25', endDate: '2026-10-20', active: false },
+    { id: uid(), name: 'Term 4 — 2026', startDate: '2026-10-30', endDate: '2026-12-20', active: false }
+  ];
+  save(KEY.terms, terms);
+
+  // Activities — pulled from the screenshots
+  const blueNames = ["Add 'em up","Animals","Blast Off","Catching Butterflies","Day at the Beach","Feed the Crocodiles","Feed the Giraffes","Flip the Shell","Frisbee flip","Go, go, stop","Green and gold","High or low","Hit it home","Hopscotch goal","Hungry hippos","Ice Cream","Keep it moving","Keep it up","Knock down the castle","Moving caterpillar","Over and under"];
+  const redNames = ["2's","Aces","Backhand attack","Backhand scramble","Battle cones","Bounce ball","Catch me if you can","Close the net","Cuckoo","Face to five","Forehand scramble","Golden egg","Hoopla serving","Hot potato","Legends","Lobster trap","Memory","Messy","Odds and evens","Partner catch","Pass me"];
+  const orangeNames = ["3-2-1 transition","5 ball pick up","7 Up","Advantage plus","Ambush","Battle cones","Budge","Chip and charge at large","Climb the net","Get ups","Heads up","High drive","Humpty bumpty","Ladder serving","Licence to serve","Long ball fury","Mirrors","Moon landing"];
+  const greenNames = ["1 serve only","3rd ball patterns","7's Dynamic doubles","Attack","Attack - yes or no?","Bounce and tag","Change direction plus","Completions","Completions 2","Cross Court challenge","Cross-court animal","Depth, depth, depth","Double trouble","Double up","Doubles dash","First to 50"];
+  const intermediateNames = ["Mini tennis touch","Name the Line","Pancake","Ping Pong Tennis","Rat Catcher","Reflex volleys","Rock, Paper, Scissors, Tag","Roll and Go","Scarecrow","Share the racquet","Shuffle","Shuffle and catch","Shuffle and Catch Circuit","Side to side","Social network","Sound effects melody","Tap up tennis","Tetris","U can do it!","Up and back","Volleyball wars","Warm Up Circuit","Warm Up Juggle","Warm Up Stations"];
+  const advancedNames = ["3 Person Doubles","3 Up","Attack the short ball","Bull rush","Changing Gears","Close & Go","Combinations","Cross roads","Double Trouble","Double shot buzz","Drop shot and lob","Forehand Crusher","Hustle and shuffle","Kaos","M Drill","M smashes","Mad Scramble","Nice and sweet","Out of the Air","Pythagoras' Theorem","Serve Running"];
+  const squadNames = ["Live ball points","Cross court rally 20","Down the line drill","Approach + volley","Serve + 1 pattern","Return + 1 pattern","Power groundstrokes","Touch drop shots","2 vs 1 attack","2 vs 1 defence","Pressure baseline","King of the court"];
+
+  const buildActs = (names, stage) => names.map((n, i) => ({
+    id: uid(),
+    name: n,
+    stage,
+    section: STAGES[stage].section,
+    description: `${n} is a ${STAGES[stage].label.toLowerCase()} drill that develops core tennis skills through structured play.`,
+    instructions: `1. Set up court with cones for boundaries.\n2. Demonstrate the activity to the players.\n3. Run for 5–8 minutes per group.\n4. Rotate players regularly.\n5. Provide feedback on technique and effort.`,
+    equipment: ['Tennis balls', 'Cones', 'Racquets'].slice(0, (i % 3) + 1),
+    videoUrl: ''
+  }));
+
+  const activities = [
+    ...buildActs(blueNames, 'blue'),
+    ...buildActs(redNames, 'red'),
+    ...buildActs(orangeNames, 'orange'),
+    ...buildActs(greenNames, 'green'),
+    ...buildActs(intermediateNames, 'intermediate'),
+    ...buildActs(advancedNames, 'advanced'),
+    ...buildActs(squadNames, 'squad')
+  ];
+  save(KEY.activities, activities);
+
+  // Classes — students + admin-selected activities (subset of all stage activities)
+  const pickIds = (stage, count, offset = 0) =>
+    activities.filter(a => a.stage === stage).slice(offset, offset + count).map(a => a.id);
+
+  const classes = [
+    // Holman Fletcher
+    { id: uid(), name: 'Tuesday 4pm Blue',     section: 'hotshots', stage: 'blue',         coachId: coaches[0].id, termId: terms[1].id,
+      students: ['Liam Park', 'Ava Chen', 'Noah Walker', 'Mia Foster'],
+      activityIds: pickIds('blue', 6) },
+    { id: uid(), name: 'Thursday 4pm Red',     section: 'hotshots', stage: 'red',          coachId: coaches[0].id, termId: terms[1].id,
+      students: ['Ethan Brooks', 'Charlotte Lin', 'Oliver Reed'],
+      activityIds: pickIds('red', 5) },
+
+    // Avery Sinclair
+    { id: uid(), name: 'Saturday 9am Blue',    section: 'hotshots', stage: 'blue',         coachId: coaches[1].id, termId: terms[1].id,
+      students: ['Sophia Khan', 'Lucas Bell', 'Isabella Marsh', 'Henry Cole'],
+      activityIds: pickIds('blue', 5, 4) },
+    { id: uid(), name: 'Saturday 10am Orange', section: 'hotshots', stage: 'orange',       coachId: coaches[1].id, termId: terms[1].id,
+      students: ['Mason Hayes', 'Harper Lee', 'Ella Ward'],
+      activityIds: pickIds('orange', 5) },
+
+    // Marco Devlin
+    { id: uid(), name: 'Wednesday 6pm Green',  section: 'hotshots', stage: 'green',        coachId: coaches[2].id, termId: terms[1].id,
+      students: ['Amelia Stone', 'James Carter'],
+      activityIds: pickIds('green', 4) },
+    { id: uid(), name: 'Friday 6pm Adults',    section: 'adults',   stage: 'intermediate', coachId: coaches[2].id, termId: terms[1].id,
+      students: ['Sarah Bell', 'David Hill', 'Anna Wood', 'Tom Frank'],
+      activityIds: pickIds('intermediate', 6) },
+
+    // Tasha Whitford
+    { id: uid(), name: 'Monday 7pm Adults',    section: 'adults',   stage: 'advanced',     coachId: coaches[3].id, termId: terms[1].id,
+      students: ['Rachel Kim', 'Mark Phillips', 'Lisa Brennan'],
+      activityIds: pickIds('advanced', 5) },
+    { id: uid(), name: 'Saturday 12pm Squads', section: 'squads',   stage: 'squad',        coachId: coaches[3].id, termId: terms[1].id,
+      students: ['Aiden Crowe', 'Zara Patel', 'Caleb Ng', 'Riley Vance'],
+      activityIds: pickIds('squad', 6) }
+  ];
+  save(KEY.classes, classes);
+
+  save(KEY.seeded, true);
+}
+seed();
+
+// ---------- Session ----------
+function getSession() { return load(KEY.session, null); }
+function setSession(s) { save(KEY.session, s); }
+function logout() { localStorage.removeItem(KEY.session); router.go('login-role'); }
+
+// ---------- Toast ----------
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
+
+// ---------- Modal ----------
+function openModal(html) {
+  const c = document.getElementById('modal-container');
+  c.innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;
+}
+function closeModal() {
+  document.getElementById('modal-container').innerHTML = '';
+}
+
+// ---------- Router ----------
+const router = {
+  current: null,
+  params: {},
+  go(view, params = {}) {
+    this.current = view;
+    this.params = params;
+    this.render();
+    document.getElementById('app').scrollTop = 0;
+  },
+  render() {
+    const view = views[this.current];
+    if (!view) { document.getElementById('app').innerHTML = '<div class="empty">View not found</div>'; return; }
+    document.getElementById('app').innerHTML = view(this.params);
+    renderBottomNav();
+  }
+};
+
+// ---------- Bottom nav ----------
+function renderBottomNav() {
+  const session = getSession();
+  const c = document.getElementById('bottom-nav-container');
+  if (!session) { c.innerHTML = ''; return; }
+
+  if (session.role === 'admin') {
+    const tabs = [
+      { id: 'admin-home', label: 'Home', icon: iconHome() },
+      { id: 'admin-activities', label: 'Activities', icon: iconBall() },
+      { id: 'admin-classes', label: 'Classes', icon: iconCalendar() },
+      { id: 'admin-coaches', label: 'Coaches', icon: iconUser() }
+    ];
+    c.innerHTML = `<nav class="bottom-nav">${tabs.map(t => `
+      <button class="nav-tab ${router.current === t.id ? 'active' : ''}" onclick="router.go('${t.id}')">
+        ${t.icon}<span>${t.label}</span>
+      </button>`).join('')}</nav>`;
+  } else {
+    const tabs = [
+      { id: 'coach-home', label: 'Home', icon: iconHome() },
+      { id: 'coach-section', label: 'Hot Shots', icon: iconBall(), params: { section: 'hotshots' } },
+      { id: 'coach-section', label: 'Adults', icon: iconHeart(), params: { section: 'adults' } },
+      { id: 'coach-section', label: 'Squads', icon: iconShield(), params: { section: 'squads' } }
+    ];
+    c.innerHTML = `<nav class="bottom-nav">${tabs.map(t => {
+      const active = router.current === t.id && (!t.params || router.params.section === t.params.section);
+      return `<button class="nav-tab ${active ? 'active' : ''}" onclick="router.go('${t.id}', ${JSON.stringify(t.params || {}).replace(/"/g, '&quot;')})">
+        ${t.icon}<span>${t.label}</span>
+      </button>`;
+    }).join('')}</nav>`;
+  }
+}
+
+// ---------- Icons ----------
+function iconHome() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`; }
+function iconBall() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2.5 12c3-1.5 6.5-1.5 9.5 0s6.5 1.5 9.5 0"/><path d="M12 2c1.5 3 1.5 6.5 0 9.5s-1.5 6.5 0 9.5"/></svg>`; }
+function iconHeart() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`; }
+function iconShield() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`; }
+function iconUser() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`; }
+function iconCalendar() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`; }
+function iconPlay() { return `<svg viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`; }
+function iconLogo() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2.5 12c3-1.5 6.5-1.5 9.5 0s6.5 1.5 9.5 0"/><path d="M12 2c1.5 3 1.5 6.5 0 9.5s-1.5 6.5 0 9.5"/></svg>`; }
+
+// ---------- Helpers ----------
+const escape = s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmt = d => { if (!d) return ''; const p = d.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : d; };
+
+// ============================================================
+// VIEWS
+// ============================================================
+const views = {};
+
+// ---------- Splash / role picker ----------
+views['login-role'] = () => `
+  <div class="center-screen">
+    <div class="logo">${iconLogo()}</div>
+    <h1>TennisMate</h1>
+    <div class="tagline">Your tennis coaching companion</div>
+    <div class="role-options">
+      <button class="role-btn" onclick="router.go('login-coach')">
+        <div class="role-btn-icon">🎾</div>
+        <div class="role-btn-text"><div class="t">I'm a Coach</div><div class="s">View activities & class plans</div></div>
+      </button>
+      <button class="role-btn" onclick="router.go('login-admin')">
+        <div class="role-btn-icon">⚙️</div>
+        <div class="role-btn-text"><div class="t">I'm an Admin</div><div class="s">Manage activities, classes & coaches</div></div>
+      </button>
+    </div>
+  </div>
+`;
+
+// ---------- Admin login ----------
+views['login-admin'] = () => `
+  <div class="center-screen">
+    <div class="logo">${iconLogo()}</div>
+    <h1>Admin Sign In</h1>
+    <div class="tagline">Default: admin / admin</div>
+    <form class="login-form" onsubmit="adminLogin(event)">
+      <div class="field">
+        <label>Username</label>
+        <input id="adm-u" type="text" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="adm-p" type="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Sign In</button>
+      <button type="button" class="btn btn-ghost" onclick="router.go('login-role')" style="margin-top:8px">Back</button>
+    </form>
+  </div>
+`;
+
+function adminLogin(e) {
+  e.preventDefault();
+  const u = document.getElementById('adm-u').value.trim();
+  const p = document.getElementById('adm-p').value;
+  const users = load(KEY.users, []);
+  const found = users.find(x => x.username === u && x.password === p && x.role === 'admin');
+  if (!found) return toast('Invalid credentials');
+  setSession({ userId: found.id, role: 'admin', name: u });
+  router.go('admin-home');
+}
+
+// ---------- Coach login ----------
+views['login-coach'] = () => {
+  const coaches = load(KEY.coaches, []);
+  return `
+    <div class="center-screen">
+      <div class="logo">${iconLogo()}</div>
+      <h1>Coach Sign In</h1>
+      <div class="tagline">Choose your name to continue</div>
+      <div class="role-options">
+        ${coaches.length === 0 ? '<div class="empty"><div class="text">No coaches yet — ask your admin to add you.</div></div>' :
+          coaches.map(c => `
+            <button class="role-btn" onclick="coachLogin('${c.id}')">
+              <div class="role-btn-icon">👤</div>
+              <div class="role-btn-text"><div class="t">${escape(c.name)}</div><div class="s">${escape(c.email)}</div></div>
+            </button>`).join('')}
+        <button class="btn btn-ghost" onclick="router.go('login-role')" style="margin-top:8px">Back</button>
+      </div>
+    </div>
+  `;
+};
+
+function coachLogin(id) {
+  const c = load(KEY.coaches, []).find(x => x.id === id);
+  if (!c) return toast('Coach not found');
+  setSession({ userId: c.id, role: 'coach', name: c.name });
+  router.go('coach-home');
+}
+
+// ============================================================
+// COACH VIEWS
+// ============================================================
+views['coach-home'] = () => {
+  const session = getSession();
+  const activities = load(KEY.activities, []);
+  const classes = load(KEY.classes, []);
+  const myClasses = classes.filter(c => c.coachId === session.userId);
+  return `
+    <div class="topbar">
+      <div></div>
+      <h1>Hi, ${escape(session.name.split(' ')[0])}</h1>
+      <button class="topbar-action" onclick="logout()" title="Logout">⏻</button>
+    </div>
+    <div class="hero">
+      <h2>Ready to coach?</h2>
+      <p>${myClasses.length} of your classes · ${activities.length} activities total</p>
+    </div>
+
+    <div class="section-title">Sections</div>
+    <div class="home-grid">
+      <button class="home-tile full" style="background: linear-gradient(135deg, #15803d, #22c55e);" onclick="router.go('coach-section', {section:'hotshots'})">
+        <div class="home-tile-icon">🎾</div>
+        <div>
+          <div class="home-tile-name">Hot Shots</div>
+          <div class="home-tile-sub">Junior development · Blue · Red · Orange · Green</div>
+        </div>
+      </button>
+      <button class="home-tile" style="background: linear-gradient(135deg, #5b21b6, #7c3aed);" onclick="router.go('coach-section', {section:'adults'})">
+        <div class="home-tile-icon">♥</div>
+        <div>
+          <div class="home-tile-name">Adults</div>
+          <div class="home-tile-sub">Intermediate · Advanced</div>
+        </div>
+      </button>
+      <button class="home-tile" style="background: linear-gradient(135deg, #7f1d1d, #991b1b);" onclick="router.go('coach-section', {section:'squads'})">
+        <div class="home-tile-icon">⚡</div>
+        <div>
+          <div class="home-tile-name">Squads</div>
+          <div class="home-tile-sub">Performance training</div>
+        </div>
+      </button>
+    </div>
+
+    ${myClasses.length > 0 ? `
+      <div class="section-title">My Classes</div>
+      <div class="item-list">
+        ${myClasses.slice(0, 3).map(c => {
+          const stage = STAGES[c.stage];
+          return `<div class="item-card" onclick="openClass('${c.id}')">
+            <div class="item-color-bar" style="background:${stage.color}"></div>
+            <div class="item-info">
+              <div class="name">${escape(c.name)}</div>
+              <div class="meta">${stage.label} · ${c.activityIds.length} activities</div>
+            </div>
+            <div class="icon-btn">›</div>
+          </div>`;
+        }).join('')}
+      </div>` : ''}
+  `;
+};
+
+views['coach-section'] = ({ section }) => {
+  const sec = SECTIONS[section];
+  if (!sec) return '<div class="empty">Section not found</div>';
+  const activities = load(KEY.activities, []).filter(a => a.section === section);
+  return `
+    <div class="topbar">
+      <button class="back-btn" onclick="router.go('coach-home')">‹</button>
+      <h1>${sec.label}</h1>
+      <div></div>
+    </div>
+    <div class="hero" style="background: linear-gradient(135deg, ${sec.color}33, transparent); border-radius:0 0 22px 22px;">
+      <h2>Choose a stage</h2>
+      <p>${activities.length} activities across ${sec.stages.length} ${sec.stages.length === 1 ? 'group' : 'groups'}</p>
+    </div>
+    <div class="section-title">Stages</div>
+    <div class="home-grid">
+      ${sec.stages.map(stageKey => {
+        const s = STAGES[stageKey];
+        const count = activities.filter(a => a.stage === stageKey).length;
+        return `<button class="home-tile" style="background: linear-gradient(135deg, ${s.dark}, ${s.color});" onclick="router.go('coach-stage', {stage:'${stageKey}'})">
+          <div class="home-tile-icon">●</div>
+          <div>
+            <div class="home-tile-name">${s.label}</div>
+            <div class="home-tile-sub">${count} activities</div>
+          </div>
+        </button>`;
+      }).join('')}
+    </div>
+  `;
+};
+
+views['coach-stage'] = ({ stage }) => {
+  const s = STAGES[stage];
+  if (!s) return '<div class="empty">Stage not found</div>';
+  const terms = load(KEY.terms, []);
+  const sec = SECTIONS[s.section];
+  return `
+    <div class="topbar with-bg-${getStageColorClass(stage)}">
+      <button class="back-btn" onclick="router.go('coach-section', {section:'${s.section}'})">‹</button>
+      <h1>${s.label}</h1>
+      <div></div>
+    </div>
+    <div class="hero">
+      <h2>Pick a term</h2>
+      <p>${terms.length} terms available</p>
+    </div>
+    ${terms.length === 0 ? '<div class="empty"><div class="icon">📅</div><div class="text">No terms yet</div></div>' : `
+    <div class="section-title">Terms</div>
+    <div class="term-list">
+      ${terms.map(t => `
+        <button class="term-card ${t.active ? 'active' : ''}" onclick="router.go('coach-classes', {stage:'${stage}', termId:'${t.id}'})">
+          <div class="term-card-info">
+            <div class="name">${escape(t.name)}</div>
+            <div class="dates">${fmt(t.startDate)} → ${fmt(t.endDate)}</div>
+          </div>
+          ${t.active ? '<div class="term-badge">Active</div>' : '<div class="icon-btn">›</div>'}
+        </button>
+      `).join('')}
+    </div>`}
+  `;
+};
+
+function getStageColorClass(stage) {
+  if (stage === 'intermediate' || stage === 'advanced') return 'purple';
+  if (stage === 'squad') return 'darkred';
+  return stage;
+}
+
+// After picking a term, show the list of the coach's classes for this stage + term.
+views['coach-classes'] = ({ stage, termId }) => {
+  const s = STAGES[stage];
+  const term = load(KEY.terms, []).find(t => t.id === termId);
+  const session = getSession();
+  const myClasses = load(KEY.classes, [])
+    .filter(c => c.coachId === session.userId && c.stage === stage && c.termId === termId);
+
+  return `
+    <div class="topbar with-bg-${getStageColorClass(stage)}">
+      <button class="back-btn" onclick="router.go('coach-stage', {stage:'${stage}'})">‹</button>
+      <h1>${s.label}</h1>
+      <div></div>
+    </div>
+    <div class="hero">
+      <h2>${escape(term ? term.name : 'Term')}</h2>
+      <p>${myClasses.length === 0 ? 'No classes assigned' : myClasses.length + ' class' + (myClasses.length === 1 ? '' : 'es') + ' for you'}</p>
+    </div>
+    ${myClasses.length === 0 ? `
+      <div class="empty">
+        <div class="icon">🎾</div>
+        <div class="text">No classes assigned for ${escape(term ? term.name : 'this term')}.<br>Ask your admin to set one up.</div>
+      </div>
+    ` : `
+      <div class="section-title">My Classes</div>
+      <div class="item-list">
+        ${myClasses.map(c => `
+          <button class="item-card" onclick="router.go('coach-class', {classId:'${c.id}'})">
+            <div class="item-color-bar" style="background:${s.color}"></div>
+            <div class="item-info">
+              <div class="name">${escape(c.name)}</div>
+              <div class="meta">${(c.students || []).length} students · ${c.activityIds.length} activities</div>
+            </div>
+            <div class="icon-btn">›</div>
+          </button>
+        `).join('')}
+      </div>
+    `}
+  `;
+};
+
+// Single-class detail: students + assigned activities only.
+views['coach-class'] = ({ classId }) => {
+  const cls = load(KEY.classes, []).find(c => c.id === classId);
+  if (!cls) return '<div class="empty">Class not found</div>';
+  const s = STAGES[cls.stage];
+  const term = load(KEY.terms, []).find(t => t.id === cls.termId);
+  const allActs = load(KEY.activities, []);
+  const acts = allActs.filter(a => cls.activityIds.includes(a.id));
+  const students = cls.students || [];
+
+  return `
+    <div class="topbar with-bg-${getStageColorClass(cls.stage)}">
+      <button class="back-btn" onclick="router.go('coach-classes', {stage:'${cls.stage}', termId:'${cls.termId}'})">‹</button>
+      <h1>${escape(cls.name)}</h1>
+      <div></div>
+    </div>
+    <div class="hero" style="background: linear-gradient(135deg, ${s.dark}33, transparent);">
+      <h2>${escape(cls.name)}</h2>
+      <p>${s.label}${term ? ' · ' + escape(term.name) : ''}</p>
+    </div>
+
+    <div class="detail-section">
+      <h3><span class="dot"></span>Students (${students.length})</h3>
+      ${students.length === 0
+        ? '<p style="color:var(--text-faint); font-style:italic;">No students assigned yet</p>'
+        : `<div class="equipment-pills">
+            ${students.map(name => `<span class="equipment-pill">${escape(name)}</span>`).join('')}
+          </div>`}
+    </div>
+
+    <div class="section-title">Activities to teach (${acts.length})</div>
+    ${acts.length === 0 ? `
+      <div class="empty">
+        <div class="icon">🎾</div>
+        <div class="text">No activities assigned to this class yet</div>
+      </div>
+    ` : `
+      <div class="activities-grid">
+        ${acts.map((a, i) => `
+          <button class="activity-card" style="background: linear-gradient(135deg, ${s.dark}, ${s.color});" onclick="router.go('activity-detail', {id:'${a.id}', classId:'${cls.id}'})">
+            <div class="activity-num">${String(i + 1).padStart(2, '0')}</div>
+            <div class="activity-name">${escape(a.name)}</div>
+          </button>
+        `).join('')}
+      </div>
+    `}
+    <div style="height:24px;"></div>
+  `;
+};
+
+views['activity-detail'] = ({ id, classId }) => {
+  const a = load(KEY.activities, []).find(x => x.id === id);
+  if (!a) return '<div class="empty">Activity not found</div>';
+  const s = STAGES[a.stage];
+  const backHandler = classId
+    ? `router.go('coach-class', {classId:'${classId}'})`
+    : `router.go('coach-stage', {stage:'${a.stage}'})`;
+  return `
+    <div class="topbar with-bg-${getStageColorClass(a.stage)}" style="background: transparent;">
+      <button class="back-btn" onclick="${backHandler}">‹</button>
+      <h1></h1>
+      <div></div>
+    </div>
+    <div class="detail-hero" style="background: linear-gradient(135deg, ${s.dark}, ${s.color}); margin-top:-50px; padding-top:60px;">
+      <span class="detail-stage-tag">${s.label}</span>
+      <h2>${escape(a.name)}</h2>
+    </div>
+    <div class="detail-section">
+      <h3><span class="dot"></span>Description</h3>
+      <p>${escape(a.description) || '<em style="color:var(--text-faint)">No description</em>'}</p>
+    </div>
+    <div class="detail-section">
+      <h3><span class="dot"></span>Coaching Instructions</h3>
+      <p style="white-space: pre-wrap;">${escape(a.instructions) || '<em style="color:var(--text-faint)">No instructions</em>'}</p>
+    </div>
+    ${a.equipment && a.equipment.length > 0 ? `
+    <div class="detail-section">
+      <h3><span class="dot"></span>Equipment</h3>
+      <div class="equipment-pills">
+        ${a.equipment.map(e => `<span class="equipment-pill">${escape(e)}</span>`).join('')}
+      </div>
+    </div>` : ''}
+    ${a.videoUrl ? `
+    <div class="detail-section">
+      <h3><span class="dot"></span>Video</h3>
+      <a class="video-link" href="${escape(a.videoUrl)}" target="_blank" rel="noopener">
+        <div class="video-link-icon">${iconPlay()}</div>
+        <div class="video-link-text">
+          <div class="t">Watch demonstration</div>
+          <div class="s">${escape(a.videoUrl)}</div>
+        </div>
+      </a>
+    </div>` : ''}
+    <div style="height:24px;"></div>
+  `;
+};
+
+function openClass(id) {
+  router.go('coach-class', { classId: id });
+}
+
+// ============================================================
+// ADMIN VIEWS
+// ============================================================
+views['admin-home'] = () => {
+  const acts = load(KEY.activities, []);
+  const cls = load(KEY.classes, []);
+  const coaches = load(KEY.coaches, []);
+  const terms = load(KEY.terms, []);
+  return `
+    <div class="topbar">
+      <div></div>
+      <h1>Admin</h1>
+      <button class="topbar-action" onclick="logout()" title="Logout">⏻</button>
+    </div>
+    <div class="hero">
+      <h2>Manage your club</h2>
+      <p>Activities, classes, coaches & terms</p>
+    </div>
+    <div class="section-title">Manage</div>
+    <div class="admin-grid">
+      <button class="admin-tile" onclick="router.go('admin-activities')">
+        <div class="admin-tile-icon">${iconBall()}</div>
+        <div>
+          <div class="admin-tile-name">Activities</div>
+          <div class="admin-tile-count">${acts.length} total</div>
+        </div>
+      </button>
+      <button class="admin-tile" onclick="router.go('admin-classes')">
+        <div class="admin-tile-icon">${iconCalendar()}</div>
+        <div>
+          <div class="admin-tile-name">Classes</div>
+          <div class="admin-tile-count">${cls.length} total</div>
+        </div>
+      </button>
+      <button class="admin-tile" onclick="router.go('admin-coaches')">
+        <div class="admin-tile-icon">${iconUser()}</div>
+        <div>
+          <div class="admin-tile-name">Coaches</div>
+          <div class="admin-tile-count">${coaches.length} total</div>
+        </div>
+      </button>
+      <button class="admin-tile" onclick="router.go('admin-terms')">
+        <div class="admin-tile-icon">${iconCalendar()}</div>
+        <div>
+          <div class="admin-tile-name">Terms</div>
+          <div class="admin-tile-count">${terms.length} total</div>
+        </div>
+      </button>
+    </div>
+  `;
+};
+
+// ---------- Admin: Activities ----------
+views['admin-activities'] = () => {
+  const acts = load(KEY.activities, []);
+  const filter = router.params.stageFilter || 'all';
+  const filtered = filter === 'all' ? acts : acts.filter(a => a.stage === filter);
+  return `
+    <div class="topbar">
+      <button class="back-btn" onclick="router.go('admin-home')">‹</button>
+      <h1>Activities</h1>
+      <div></div>
+    </div>
+    <div class="hero"><h2>${filtered.length} activities</h2><p>Tap to edit · + to create new</p></div>
+    <div class="stage-row">
+      <button class="stage-chip ${filter === 'all' ? 'active' : ''}" style="${filter === 'all' ? 'background:var(--accent); color:#001a0a' : ''}" onclick="router.go('admin-activities', {stageFilter:'all'})">All</button>
+      ${Object.entries(STAGES).map(([k, s]) => `
+        <button class="stage-chip ${filter === k ? 'active' : ''}" style="${filter === k ? `background:${s.color}; color:white` : ''}" onclick="router.go('admin-activities', {stageFilter:'${k}'})">${s.label}</button>
+      `).join('')}
+    </div>
+    ${filtered.length === 0 ? '<div class="empty"><div class="icon">🎾</div><div class="text">No activities yet</div></div>' : `
+    <div class="item-list">
+      ${filtered.map(a => {
+        const s = STAGES[a.stage];
+        return `<div class="item-card">
+          <div class="item-color-bar" style="background:${s.color}"></div>
+          <div class="item-info" onclick="router.go('activity-detail', {id:'${a.id}'})">
+            <div class="name">${escape(a.name)}</div>
+            <div class="meta">${s.label}</div>
+          </div>
+          <div class="item-actions">
+            <button class="icon-btn" onclick="editActivity('${a.id}')" title="Edit">✎</button>
+            <button class="icon-btn danger" onclick="deleteActivity('${a.id}')" title="Delete">×</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`}
+    <button class="fab" onclick="editActivity()">+</button>
+  `;
+};
+
+function editActivity(id) {
+  const acts = load(KEY.activities, []);
+  const a = id ? acts.find(x => x.id === id) : { id: '', name: '', stage: 'blue', description: '', instructions: '', equipment: [], videoUrl: '' };
+  if (!a) return;
+  openModal(`
+    <h3>${id ? 'Edit' : 'New'} Activity</h3>
+    <form onsubmit="saveActivity(event, '${id || ''}')">
+      <div class="field"><label>Name</label><input id="ac-name" required value="${escape(a.name)}"></div>
+      <div class="field"><label>Stage</label>
+        <select id="ac-stage" required>
+          ${Object.entries(STAGES).map(([k, s]) => `<option value="${k}" ${a.stage === k ? 'selected' : ''}>${s.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Description</label><textarea id="ac-desc">${escape(a.description)}</textarea></div>
+      <div class="field"><label>Coaching Instructions</label><textarea id="ac-inst" rows="5">${escape(a.instructions)}</textarea></div>
+      <div class="field"><label>Equipment (comma-separated)</label><input id="ac-eq" value="${escape((a.equipment || []).join(', '))}"></div>
+      <div class="field"><label>Video URL</label><input id="ac-vid" type="url" placeholder="https://..." value="${escape(a.videoUrl)}"></div>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">${id ? 'Save' : 'Create'}</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveActivity(e, id) {
+  e.preventDefault();
+  const acts = load(KEY.activities, []);
+  const stage = document.getElementById('ac-stage').value;
+  const data = {
+    name: document.getElementById('ac-name').value.trim(),
+    stage,
+    section: STAGES[stage].section,
+    description: document.getElementById('ac-desc').value,
+    instructions: document.getElementById('ac-inst').value,
+    equipment: document.getElementById('ac-eq').value.split(',').map(s => s.trim()).filter(Boolean),
+    videoUrl: document.getElementById('ac-vid').value.trim()
+  };
+  if (id) {
+    const i = acts.findIndex(x => x.id === id);
+    if (i >= 0) acts[i] = { ...acts[i], ...data };
+  } else {
+    acts.push({ id: uid(), ...data });
+  }
+  save(KEY.activities, acts);
+  closeModal();
+  toast(id ? 'Activity updated' : 'Activity created');
+  router.render();
+}
+
+function deleteActivity(id) {
+  if (!confirm('Delete this activity?')) return;
+  const acts = load(KEY.activities, []).filter(a => a.id !== id);
+  save(KEY.activities, acts);
+  // Remove from any classes
+  const classes = load(KEY.classes, []).map(c => ({ ...c, activityIds: c.activityIds.filter(aid => aid !== id) }));
+  save(KEY.classes, classes);
+  toast('Activity deleted');
+  router.render();
+}
+
+// ---------- Admin: Classes ----------
+views['admin-classes'] = () => {
+  const classes = load(KEY.classes, []);
+  const coaches = load(KEY.coaches, []);
+  const terms = load(KEY.terms, []);
+  return `
+    <div class="topbar">
+      <button class="back-btn" onclick="router.go('admin-home')">‹</button>
+      <h1>Classes</h1>
+      <div></div>
+    </div>
+    <div class="hero"><h2>${classes.length} classes</h2><p>Assign activities to each class</p></div>
+    ${classes.length === 0 ? '<div class="empty"><div class="icon">📅</div><div class="text">No classes yet</div></div>' : `
+    <div class="item-list">
+      ${classes.map(c => {
+        const s = STAGES[c.stage];
+        const coach = coaches.find(x => x.id === c.coachId);
+        const term = terms.find(x => x.id === c.termId);
+        return `<div class="item-card">
+          <div class="item-color-bar" style="background:${s ? s.color : '#666'}"></div>
+          <div class="item-info">
+            <div class="name">${escape(c.name)}</div>
+            <div class="meta">${s ? s.label : c.stage} · ${coach ? escape(coach.name) : 'No coach'} · ${term ? escape(term.name) : 'No term'}</div>
+            <div class="meta">${(c.students || []).length} students · ${c.activityIds.length} activities</div>
+          </div>
+          <div class="item-actions">
+            <button class="icon-btn" onclick="editClass('${c.id}')" title="Edit">✎</button>
+            <button class="icon-btn danger" onclick="deleteClass('${c.id}')" title="Delete">×</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`}
+    <button class="fab" onclick="editClass()">+</button>
+  `;
+};
+
+function editClass(id) {
+  const classes = load(KEY.classes, []);
+  const coaches = load(KEY.coaches, []);
+  const terms = load(KEY.terms, []);
+  const acts = load(KEY.activities, []);
+  const c = id ? classes.find(x => x.id === id) : { id: '', name: '', stage: 'blue', coachId: coaches[0]?.id || '', termId: terms[0]?.id || '', students: [], activityIds: [] };
+  if (!c) return;
+  const stage = c.stage;
+  const stageActs = acts.filter(a => a.stage === stage);
+  openModal(`
+    <h3>${id ? 'Edit' : 'New'} Class</h3>
+    <form onsubmit="saveClass(event, '${id || ''}')">
+      <div class="field"><label>Class Name</label><input id="cl-name" required value="${escape(c.name)}" placeholder="e.g. Tuesday 4pm Blue"></div>
+      <div class="field"><label>Stage</label>
+        <select id="cl-stage" onchange="reloadClassActivities(this.value, '${(c.activityIds||[]).join(',')}')">
+          ${Object.entries(STAGES).map(([k, s]) => `<option value="${k}" ${c.stage === k ? 'selected' : ''}>${s.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Coach</label>
+        <select id="cl-coach" required>
+          ${coaches.map(x => `<option value="${x.id}" ${c.coachId === x.id ? 'selected' : ''}>${escape(x.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Term</label>
+        <select id="cl-term" required>
+          ${terms.map(x => `<option value="${x.id}" ${c.termId === x.id ? 'selected' : ''}>${escape(x.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Students <span class="selected-count">people the coach will train</span></label>
+        <textarea id="cl-students" rows="3" placeholder="One name per line, or comma-separated">${escape((c.students || []).join('\n'))}</textarea>
+      </div>
+      <div class="field">
+        <label>Activities to teach <span class="selected-count" id="cl-count">${(c.activityIds || []).length} selected</span></label>
+        <div class="checkbox-list" id="cl-acts">
+          ${stageActs.map(a => `
+            <label class="checkbox-item">
+              <input type="checkbox" value="${a.id}" ${c.activityIds.includes(a.id) ? 'checked' : ''} onchange="updateClassCount()">
+              <span>${escape(a.name)}</span>
+            </label>
+          `).join('')}
+          ${stageActs.length === 0 ? '<div style="padding:10px; color:var(--text-dim); font-size:13px;">No activities for this stage. Create some first.</div>' : ''}
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">${id ? 'Save' : 'Create'}</button>
+      </div>
+    </form>
+  `);
+}
+
+function reloadClassActivities(stage, csvIds) {
+  const selected = (csvIds || '').split(',').filter(Boolean);
+  const acts = load(KEY.activities, []).filter(a => a.stage === stage);
+  const html = acts.length === 0
+    ? '<div style="padding:10px; color:var(--text-dim); font-size:13px;">No activities for this stage.</div>'
+    : acts.map(a => `
+        <label class="checkbox-item">
+          <input type="checkbox" value="${a.id}" ${selected.includes(a.id) ? 'checked' : ''} onchange="updateClassCount()">
+          <span>${escape(a.name)}</span>
+        </label>`).join('');
+  document.getElementById('cl-acts').innerHTML = html;
+  updateClassCount();
+}
+
+function updateClassCount() {
+  const n = document.querySelectorAll('#cl-acts input[type=checkbox]:checked').length;
+  document.getElementById('cl-count').textContent = `${n} selected`;
+}
+
+function saveClass(e, id) {
+  e.preventDefault();
+  const classes = load(KEY.classes, []);
+  const stage = document.getElementById('cl-stage').value;
+  const activityIds = Array.from(document.querySelectorAll('#cl-acts input[type=checkbox]:checked')).map(x => x.value);
+  const students = document.getElementById('cl-students').value
+    .split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+  const data = {
+    name: document.getElementById('cl-name').value.trim(),
+    stage,
+    section: STAGES[stage].section,
+    coachId: document.getElementById('cl-coach').value,
+    termId: document.getElementById('cl-term').value,
+    students,
+    activityIds
+  };
+  if (id) {
+    const i = classes.findIndex(x => x.id === id);
+    if (i >= 0) classes[i] = { ...classes[i], ...data };
+  } else {
+    classes.push({ id: uid(), ...data });
+  }
+  save(KEY.classes, classes);
+  closeModal();
+  toast(id ? 'Class updated' : 'Class created');
+  router.render();
+}
+
+function deleteClass(id) {
+  if (!confirm('Delete this class?')) return;
+  save(KEY.classes, load(KEY.classes, []).filter(c => c.id !== id));
+  toast('Class deleted');
+  router.render();
+}
+
+// ---------- Admin: Coaches ----------
+views['admin-coaches'] = () => {
+  const coaches = load(KEY.coaches, []);
+  return `
+    <div class="topbar">
+      <button class="back-btn" onclick="router.go('admin-home')">‹</button>
+      <h1>Coaches</h1>
+      <div></div>
+    </div>
+    <div class="hero"><h2>${coaches.length} coaches</h2><p>Manage your coaching team</p></div>
+    ${coaches.length === 0 ? '<div class="empty"><div class="icon">👤</div><div class="text">No coaches yet</div></div>' : `
+    <div class="item-list">
+      ${coaches.map(c => `
+        <div class="item-card">
+          <div class="item-color-bar" style="background:var(--accent)"></div>
+          <div class="item-info">
+            <div class="name">${escape(c.name)}</div>
+            <div class="meta">${escape(c.email || 'No email')}</div>
+          </div>
+          <div class="item-actions">
+            <button class="icon-btn" onclick="editCoach('${c.id}')" title="Edit">✎</button>
+            <button class="icon-btn danger" onclick="deleteCoach('${c.id}')" title="Delete">×</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>`}
+    <button class="fab" onclick="editCoach()">+</button>
+  `;
+};
+
+function editCoach(id) {
+  const coaches = load(KEY.coaches, []);
+  const c = id ? coaches.find(x => x.id === id) : { id: '', name: '', email: '', pin: '' };
+  if (!c) return;
+  openModal(`
+    <h3>${id ? 'Edit' : 'New'} Coach</h3>
+    <form onsubmit="saveCoach(event, '${id || ''}')">
+      <div class="field"><label>Full Name</label><input id="co-name" required value="${escape(c.name)}"></div>
+      <div class="field"><label>Email</label><input id="co-email" type="email" value="${escape(c.email)}"></div>
+      <div class="field"><label>PIN (optional)</label><input id="co-pin" type="text" maxlength="6" value="${escape(c.pin)}" placeholder="4-digit code"></div>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">${id ? 'Save' : 'Create'}</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveCoach(e, id) {
+  e.preventDefault();
+  const coaches = load(KEY.coaches, []);
+  const data = {
+    name: document.getElementById('co-name').value.trim(),
+    email: document.getElementById('co-email').value.trim(),
+    pin: document.getElementById('co-pin').value.trim()
+  };
+  if (id) {
+    const i = coaches.findIndex(x => x.id === id);
+    if (i >= 0) coaches[i] = { ...coaches[i], ...data };
+  } else {
+    coaches.push({ id: uid(), ...data });
+  }
+  save(KEY.coaches, coaches);
+  closeModal();
+  toast(id ? 'Coach updated' : 'Coach added');
+  router.render();
+}
+
+function deleteCoach(id) {
+  if (!confirm('Delete this coach? Their classes will keep working but be unassigned.')) return;
+  save(KEY.coaches, load(KEY.coaches, []).filter(c => c.id !== id));
+  toast('Coach deleted');
+  router.render();
+}
+
+// ---------- Admin: Terms ----------
+views['admin-terms'] = () => {
+  const terms = load(KEY.terms, []);
+  return `
+    <div class="topbar">
+      <button class="back-btn" onclick="router.go('admin-home')">‹</button>
+      <h1>Terms</h1>
+      <div></div>
+    </div>
+    <div class="hero"><h2>${terms.length} terms</h2><p>Set the active term for coaches</p></div>
+    ${terms.length === 0 ? '<div class="empty"><div class="icon">📅</div><div class="text">No terms yet</div></div>' : `
+    <div class="term-list">
+      ${terms.map(t => `
+        <div class="term-card ${t.active ? 'active' : ''}">
+          <div class="term-card-info">
+            <div class="name">${escape(t.name)}</div>
+            <div class="dates">${fmt(t.startDate)} → ${fmt(t.endDate)}</div>
+          </div>
+          <div class="item-actions">
+            ${t.active ? '<div class="term-badge">Active</div>' : `<button class="icon-btn" onclick="setActiveTerm('${t.id}')" title="Make active">★</button>`}
+            <button class="icon-btn" onclick="editTerm('${t.id}')" title="Edit">✎</button>
+            <button class="icon-btn danger" onclick="deleteTerm('${t.id}')" title="Delete">×</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>`}
+    <button class="fab" onclick="editTerm()">+</button>
+  `;
+};
+
+function editTerm(id) {
+  const terms = load(KEY.terms, []);
+  const t = id ? terms.find(x => x.id === id) : { id: '', name: '', startDate: '', endDate: '', active: false };
+  if (!t) return;
+  openModal(`
+    <h3>${id ? 'Edit' : 'New'} Term</h3>
+    <form onsubmit="saveTerm(event, '${id || ''}')">
+      <div class="field"><label>Term Name</label><input id="tm-name" required value="${escape(t.name)}" placeholder="e.g. Term 2 — 2026"></div>
+      <div class="field"><label>Start Date</label><input id="tm-start" type="date" required value="${escape(t.startDate)}"></div>
+      <div class="field"><label>End Date</label><input id="tm-end" type="date" required value="${escape(t.endDate)}"></div>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">${id ? 'Save' : 'Create'}</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveTerm(e, id) {
+  e.preventDefault();
+  const terms = load(KEY.terms, []);
+  const data = {
+    name: document.getElementById('tm-name').value.trim(),
+    startDate: document.getElementById('tm-start').value,
+    endDate: document.getElementById('tm-end').value
+  };
+  if (id) {
+    const i = terms.findIndex(x => x.id === id);
+    if (i >= 0) terms[i] = { ...terms[i], ...data };
+  } else {
+    terms.push({ id: uid(), ...data, active: terms.length === 0 });
+  }
+  save(KEY.terms, terms);
+  closeModal();
+  toast(id ? 'Term updated' : 'Term created');
+  router.render();
+}
+
+function setActiveTerm(id) {
+  const terms = load(KEY.terms, []).map(t => ({ ...t, active: t.id === id }));
+  save(KEY.terms, terms);
+  toast('Active term updated');
+  router.render();
+}
+
+function deleteTerm(id) {
+  if (!confirm('Delete this term?')) return;
+  save(KEY.terms, load(KEY.terms, []).filter(t => t.id !== id));
+  toast('Term deleted');
+  router.render();
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+function boot() {
+  const session = getSession();
+  if (!session) { router.go('login-role'); return; }
+  // Validate session still points to a real user (handles re-seeds)
+  if (session.role === 'coach') {
+    const exists = load(KEY.coaches, []).some(c => c.id === session.userId);
+    if (!exists) { localStorage.removeItem(KEY.session); router.go('login-role'); return; }
+  } else if (session.role === 'admin') {
+    const exists = load(KEY.users, []).some(u => u.id === session.userId);
+    if (!exists) { localStorage.removeItem(KEY.session); router.go('login-role'); return; }
+  }
+  router.go(session.role === 'admin' ? 'admin-home' : 'coach-home');
+}
+boot();
+
+// PWA service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
