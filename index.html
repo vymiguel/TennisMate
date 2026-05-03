@@ -268,6 +268,73 @@
   }
   .stage-chip.active { color: white; border-color: transparent; }
 
+  /* Weeks grid (5x2) */
+  .weeks-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    padding: 6px 14px 16px;
+  }
+  .week-card {
+    aspect-ratio: 1;
+    border-radius: 14px;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 6px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.1s;
+  }
+  .week-card:active { transform: scale(0.94); }
+  .week-card::after {
+    content: '';
+    position: absolute;
+    bottom: -40%;
+    right: -30%;
+    width: 80%;
+    height: 80%;
+    background: rgba(255,255,255,0.13);
+    border-radius: 50%;
+  }
+  .week-num {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    position: relative;
+    z-index: 1;
+  }
+  .week-meta {
+    font-size: 9px;
+    font-weight: 600;
+    opacity: 0.85;
+    margin-top: 2px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Week pills (jump bar inside class detail) */
+  .week-pills {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .week-pills::-webkit-scrollbar { display: none; }
+  .week-pill {
+    flex-shrink: 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .week-pill.active { color: white; }
+
   /* Activities grid */
   .activities-grid {
     display: grid;
@@ -749,7 +816,7 @@ const KEY = {
   activities: 'tm_activities',
   classes: 'tm_classes',
   session: 'tm_session',
-  seeded: 'tm_seeded_v3'
+  seeded: 'tm_seeded_v4'
 };
 const load = (k, def) => {
   try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }
@@ -773,6 +840,22 @@ const SECTIONS = {
   adults:   { label: 'Adults',     stages: ['intermediate', 'advanced'],       color: '#7c3aed' },
   squads:   { label: 'Squads',     stages: ['squad'],                          color: '#991b1b' }
 };
+const WEEKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const DAYS = [
+  { key: 'mon', label: 'Monday',    short: 'Mon' },
+  { key: 'tue', label: 'Tuesday',   short: 'Tue' },
+  { key: 'wed', label: 'Wednesday', short: 'Wed' },
+  { key: 'thu', label: 'Thursday',  short: 'Thu' },
+  { key: 'fri', label: 'Friday',    short: 'Fri' },
+  { key: 'sat', label: 'Saturday',  short: 'Sat' },
+  { key: 'sun', label: 'Sunday',    short: 'Sun' }
+];
+const dayLabel = key => (DAYS.find(d => d.key === key) || {}).label || key;
+const dayIdx   = key => DAYS.findIndex(d => d.key === key);
+// Empty per-week activity map: { 1: [], 2: [], ..., 10: [] }
+const emptyWeeks = () => WEEKS.reduce((o, w) => (o[w] = [], o), {});
+// Get activities for a class+week, defaulting to empty
+const weekActs = (cls, week) => (cls.weeklyActivities && cls.weeklyActivities[week]) || [];
 
 // ---------- Seed data ----------
 function seed() {
@@ -830,42 +913,64 @@ function seed() {
   ];
   save(KEY.activities, activities);
 
-  // Classes — students + admin-selected activities (subset of all stage activities)
+  // Classes — now schedule-aware: day + time + per-week activity plan (10 weeks)
   const pickIds = (stage, count, offset = 0) =>
     activities.filter(a => a.stage === stage).slice(offset, offset + count).map(a => a.id);
 
+  // Build a 10-week plan that varies activities week-to-week.
+  // Pulls from a pool of `pool` activity ids in rotating windows of `windowSize`.
+  const buildWeekly = (pool, windowSize = 5) => {
+    const map = {};
+    if (pool.length === 0) { WEEKS.forEach(w => map[w] = []); return map; }
+    WEEKS.forEach((w, i) => {
+      const start = (i * 2) % Math.max(1, pool.length);
+      const window = [];
+      for (let k = 0; k < windowSize; k++) window.push(pool[(start + k) % pool.length]);
+      map[w] = window;
+    });
+    return map;
+  };
+
   const classes = [
     // Holman Fletcher
-    { id: uid(), name: 'Tuesday 4pm Blue',     section: 'hotshots', stage: 'blue',         coachId: coaches[0].id, termId: terms[1].id,
+    { id: uid(), name: 'Blue Beginners',      section: 'hotshots', stage: 'blue',         coachId: coaches[0].id, termId: terms[1].id,
+      day: 'tue', time: '16:00',
       students: ['Liam Park', 'Ava Chen', 'Noah Walker', 'Mia Foster'],
-      activityIds: pickIds('blue', 6) },
-    { id: uid(), name: 'Thursday 4pm Red',     section: 'hotshots', stage: 'red',          coachId: coaches[0].id, termId: terms[1].id,
+      weeklyActivities: buildWeekly(pickIds('blue', 12), 5) },
+    { id: uid(), name: 'Red Rookies',         section: 'hotshots', stage: 'red',          coachId: coaches[0].id, termId: terms[1].id,
+      day: 'thu', time: '16:00',
       students: ['Ethan Brooks', 'Charlotte Lin', 'Oliver Reed'],
-      activityIds: pickIds('red', 5) },
+      weeklyActivities: buildWeekly(pickIds('red', 12), 5) },
 
     // Avery Sinclair
-    { id: uid(), name: 'Saturday 9am Blue',    section: 'hotshots', stage: 'blue',         coachId: coaches[1].id, termId: terms[1].id,
+    { id: uid(), name: 'Saturday Blue',       section: 'hotshots', stage: 'blue',         coachId: coaches[1].id, termId: terms[1].id,
+      day: 'sat', time: '09:00',
       students: ['Sophia Khan', 'Lucas Bell', 'Isabella Marsh', 'Henry Cole'],
-      activityIds: pickIds('blue', 5, 4) },
-    { id: uid(), name: 'Saturday 10am Orange', section: 'hotshots', stage: 'orange',       coachId: coaches[1].id, termId: terms[1].id,
+      weeklyActivities: buildWeekly(pickIds('blue', 12, 4), 5) },
+    { id: uid(), name: 'Saturday Orange',     section: 'hotshots', stage: 'orange',       coachId: coaches[1].id, termId: terms[1].id,
+      day: 'sat', time: '10:00',
       students: ['Mason Hayes', 'Harper Lee', 'Ella Ward'],
-      activityIds: pickIds('orange', 5) },
+      weeklyActivities: buildWeekly(pickIds('orange', 12), 5) },
 
     // Marco Devlin
-    { id: uid(), name: 'Wednesday 6pm Green',  section: 'hotshots', stage: 'green',        coachId: coaches[2].id, termId: terms[1].id,
+    { id: uid(), name: 'Green Improvers',     section: 'hotshots', stage: 'green',        coachId: coaches[2].id, termId: terms[1].id,
+      day: 'wed', time: '18:00',
       students: ['Amelia Stone', 'James Carter'],
-      activityIds: pickIds('green', 4) },
-    { id: uid(), name: 'Friday 6pm Adults',    section: 'adults',   stage: 'intermediate', coachId: coaches[2].id, termId: terms[1].id,
+      weeklyActivities: buildWeekly(pickIds('green', 10), 4) },
+    { id: uid(), name: 'Adults Intermediate', section: 'adults',   stage: 'intermediate', coachId: coaches[2].id, termId: terms[1].id,
+      day: 'fri', time: '18:00',
       students: ['Sarah Bell', 'David Hill', 'Anna Wood', 'Tom Frank'],
-      activityIds: pickIds('intermediate', 6) },
+      weeklyActivities: buildWeekly(pickIds('intermediate', 14), 5) },
 
     // Tasha Whitford
-    { id: uid(), name: 'Monday 7pm Adults',    section: 'adults',   stage: 'advanced',     coachId: coaches[3].id, termId: terms[1].id,
+    { id: uid(), name: 'Adults Advanced',     section: 'adults',   stage: 'advanced',     coachId: coaches[3].id, termId: terms[1].id,
+      day: 'mon', time: '19:00',
       students: ['Rachel Kim', 'Mark Phillips', 'Lisa Brennan'],
-      activityIds: pickIds('advanced', 5) },
-    { id: uid(), name: 'Saturday 12pm Squads', section: 'squads',   stage: 'squad',        coachId: coaches[3].id, termId: terms[1].id,
+      weeklyActivities: buildWeekly(pickIds('advanced', 12), 5) },
+    { id: uid(), name: 'Squad Performance',   section: 'squads',   stage: 'squad',        coachId: coaches[3].id, termId: terms[1].id,
+      day: 'sat', time: '12:00',
       students: ['Aiden Crowe', 'Zara Patel', 'Caleb Ng', 'Riley Vance'],
-      activityIds: pickIds('squad', 6) }
+      weeklyActivities: buildWeekly(pickIds('squad', 12), 6) }
   ];
   save(KEY.classes, classes);
 
@@ -1098,7 +1203,7 @@ views['coach-home'] = () => {
             <div class="item-color-bar" style="background:${stage.color}"></div>
             <div class="item-info">
               <div class="name">${escape(c.name)}</div>
-              <div class="meta">${stage.label} · ${c.activityIds.length} activities</div>
+              <div class="meta">${stage.label} · ${dayLabel(c.day)} ${escape(c.time || '')}</div>
             </div>
             <div class="icon-btn">›</div>
           </div>`;
@@ -1157,7 +1262,7 @@ views['coach-stage'] = ({ stage }) => {
     <div class="section-title">Terms</div>
     <div class="term-list">
       ${terms.map(t => `
-        <button class="term-card ${t.active ? 'active' : ''}" onclick="router.go('coach-classes', {stage:'${stage}', termId:'${t.id}'})">
+        <button class="term-card ${t.active ? 'active' : ''}" onclick="router.go('coach-weeks', {stage:'${stage}', termId:'${t.id}'})">
           <div class="term-card-info">
             <div class="name">${escape(t.name)}</div>
             <div class="dates">${fmt(t.startDate)} → ${fmt(t.endDate)}</div>
@@ -1176,12 +1281,17 @@ function getStageColorClass(stage) {
 }
 
 // After picking a term, show the list of the coach's classes for this stage + term.
-views['coach-classes'] = ({ stage, termId }) => {
+// After picking a term, show a 10-week grid for the coach to drill into.
+views['coach-weeks'] = ({ stage, termId }) => {
   const s = STAGES[stage];
   const term = load(KEY.terms, []).find(t => t.id === termId);
   const session = getSession();
   const myClasses = load(KEY.classes, [])
     .filter(c => c.coachId === session.userId && c.stage === stage && c.termId === termId);
+
+  const weekCounts = WEEKS.map(w =>
+    myClasses.filter(c => weekActs(c, w).length > 0).length
+  );
 
   return `
     <div class="topbar with-bg-${getStageColorClass(stage)}">
@@ -1191,7 +1301,7 @@ views['coach-classes'] = ({ stage, termId }) => {
     </div>
     <div class="hero">
       <h2>${escape(term ? term.name : 'Term')}</h2>
-      <p>${myClasses.length === 0 ? 'No classes assigned' : myClasses.length + ' class' + (myClasses.length === 1 ? '' : 'es') + ' for you'}</p>
+      <p>${myClasses.length === 0 ? 'No classes assigned' : myClasses.length + ' class' + (myClasses.length === 1 ? '' : 'es') + ' over 10 weeks'}</p>
     </div>
     ${myClasses.length === 0 ? `
       <div class="empty">
@@ -1199,42 +1309,94 @@ views['coach-classes'] = ({ stage, termId }) => {
         <div class="text">No classes assigned for ${escape(term ? term.name : 'this term')}.<br>Ask your admin to set one up.</div>
       </div>
     ` : `
-      <div class="section-title">My Classes</div>
-      <div class="item-list">
-        ${myClasses.map(c => `
-          <button class="item-card" onclick="router.go('coach-class', {classId:'${c.id}'})">
-            <div class="item-color-bar" style="background:${s.color}"></div>
-            <div class="item-info">
-              <div class="name">${escape(c.name)}</div>
-              <div class="meta">${(c.students || []).length} students · ${c.activityIds.length} activities</div>
-            </div>
-            <div class="icon-btn">›</div>
-          </button>
-        `).join('')}
+      <div class="section-title">Pick a week</div>
+      <div class="weeks-grid">
+        ${WEEKS.map((w, i) => {
+          const count = weekCounts[i];
+          const dim = count === 0;
+          return `<button class="week-card ${dim ? 'dim' : ''}" style="background: linear-gradient(135deg, ${s.dark}, ${s.color}); ${dim ? 'opacity:0.45;' : ''}" onclick="router.go('coach-week', {stage:'${stage}', termId:'${termId}', week:${w}})">
+            <div class="week-num">W${w}</div>
+            <div class="week-meta">${count} class${count === 1 ? '' : 'es'}</div>
+          </button>`;
+        }).join('')}
       </div>
     `}
   `;
 };
 
-// Single-class detail: students + assigned activities only.
-views['coach-class'] = ({ classId }) => {
+// After picking a week, show that week's classes grouped by day Mon→Sun, sorted by time.
+views['coach-week'] = ({ stage, termId, week }) => {
+  week = Number(week);
+  const s = STAGES[stage];
+  const term = load(KEY.terms, []).find(t => t.id === termId);
+  const session = getSession();
+  const myClasses = load(KEY.classes, [])
+    .filter(c => c.coachId === session.userId && c.stage === stage && c.termId === termId);
+
+  const byDay = DAYS.map(d => ({
+    day: d,
+    classes: myClasses
+      .filter(c => c.day === d.key)
+      .sort((a, b) => (a.time || '').localeCompare(b.time || ''))
+  })).filter(g => g.classes.length > 0);
+
+  return `
+    <div class="topbar with-bg-${getStageColorClass(stage)}">
+      <button class="back-btn" onclick="router.go('coach-weeks', {stage:'${stage}', termId:'${termId}'})">‹</button>
+      <h1>${s.label} — Week ${week}</h1>
+      <div></div>
+    </div>
+    <div class="hero">
+      <h2>Week ${week}</h2>
+      <p>${escape(term ? term.name : '')}</p>
+    </div>
+    ${byDay.length === 0 ? `
+      <div class="empty">
+        <div class="icon">📅</div>
+        <div class="text">No classes scheduled this week.</div>
+      </div>
+    ` : byDay.map(({ day, classes }) => `
+      <div class="section-title">${day.label}</div>
+      <div class="item-list">
+        ${classes.map(c => {
+          const acts = weekActs(c, week);
+          return `<button class="item-card" onclick="router.go('coach-class', {classId:'${c.id}', week:${week}})">
+            <div class="item-color-bar" style="background:${s.color}"></div>
+            <div class="item-info">
+              <div class="name">${escape(c.time || '')} · ${escape(c.name)}</div>
+              <div class="meta">${(c.students || []).length} students · ${acts.length} activities</div>
+            </div>
+            <div class="icon-btn">›</div>
+          </button>`;
+        }).join('')}
+      </div>
+    `).join('')}
+    <div style="height:24px;"></div>
+  `;
+};
+
+// Single-class detail for a specific week: students + week's activities.
+views['coach-class'] = ({ classId, week }) => {
+  week = Number(week) || 1;
   const cls = load(KEY.classes, []).find(c => c.id === classId);
   if (!cls) return '<div class="empty">Class not found</div>';
   const s = STAGES[cls.stage];
   const term = load(KEY.terms, []).find(t => t.id === cls.termId);
   const allActs = load(KEY.activities, []);
-  const acts = allActs.filter(a => cls.activityIds.includes(a.id));
+  const ids = weekActs(cls, week);
+  const acts = allActs.filter(a => ids.includes(a.id));
   const students = cls.students || [];
 
   return `
     <div class="topbar with-bg-${getStageColorClass(cls.stage)}">
-      <button class="back-btn" onclick="router.go('coach-classes', {stage:'${cls.stage}', termId:'${cls.termId}'})">‹</button>
+      <button class="back-btn" onclick="router.go('coach-week', {stage:'${cls.stage}', termId:'${cls.termId}', week:${week}})">‹</button>
       <h1>${escape(cls.name)}</h1>
       <div></div>
     </div>
     <div class="hero" style="background: linear-gradient(135deg, ${s.dark}33, transparent);">
       <h2>${escape(cls.name)}</h2>
-      <p>${s.label}${term ? ' · ' + escape(term.name) : ''}</p>
+      <p>${s.label} · Week ${week}${term ? ' · ' + escape(term.name) : ''}</p>
+      <p style="margin-top:4px; font-size:12px;">${dayLabel(cls.day)} ${escape(cls.time || '')}</p>
     </div>
 
     <div class="detail-section">
@@ -1246,16 +1408,23 @@ views['coach-class'] = ({ classId }) => {
           </div>`}
     </div>
 
-    <div class="section-title">Activities to teach (${acts.length})</div>
+    <div class="detail-section">
+      <h3><span class="dot"></span>Jump to week</h3>
+      <div class="week-pills">
+        ${WEEKS.map(w => `<button class="week-pill ${w === week ? 'active' : ''}" style="${w === week ? `background:${s.color};color:white;border-color:transparent;` : ''}" onclick="router.go('coach-class', {classId:'${cls.id}', week:${w}})">W${w}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="section-title">Week ${week} Activities (${acts.length})</div>
     ${acts.length === 0 ? `
       <div class="empty">
         <div class="icon">🎾</div>
-        <div class="text">No activities assigned to this class yet</div>
+        <div class="text">No activities planned for week ${week}</div>
       </div>
     ` : `
       <div class="activities-grid">
         ${acts.map((a, i) => `
-          <button class="activity-card" style="background: linear-gradient(135deg, ${s.dark}, ${s.color});" onclick="router.go('activity-detail', {id:'${a.id}', classId:'${cls.id}'})">
+          <button class="activity-card" style="background: linear-gradient(135deg, ${s.dark}, ${s.color});" onclick="router.go('activity-detail', {id:'${a.id}', classId:'${cls.id}', week:${week}})">
             <div class="activity-num">${String(i + 1).padStart(2, '0')}</div>
             <div class="activity-name">${escape(a.name)}</div>
           </button>
@@ -1266,12 +1435,12 @@ views['coach-class'] = ({ classId }) => {
   `;
 };
 
-views['activity-detail'] = ({ id, classId }) => {
+views['activity-detail'] = ({ id, classId, week }) => {
   const a = load(KEY.activities, []).find(x => x.id === id);
   if (!a) return '<div class="empty">Activity not found</div>';
   const s = STAGES[a.stage];
   const backHandler = classId
-    ? `router.go('coach-class', {classId:'${classId}'})`
+    ? `router.go('coach-class', {classId:'${classId}'${week ? ', week:' + Number(week) : ''}})`
     : `router.go('coach-stage', {stage:'${a.stage}'})`;
   return `
     <div class="topbar with-bg-${getStageColorClass(a.stage)}" style="background: transparent;">
@@ -1314,7 +1483,8 @@ views['activity-detail'] = ({ id, classId }) => {
 };
 
 function openClass(id) {
-  router.go('coach-class', { classId: id });
+  // Default to week 1 when jumping in from Home tile
+  router.go('coach-class', { classId: id, week: 1 });
 }
 
 // ============================================================
@@ -1492,7 +1662,7 @@ views['admin-classes'] = () => {
           <div class="item-info">
             <div class="name">${escape(c.name)}</div>
             <div class="meta">${s ? s.label : c.stage} · ${coach ? escape(coach.name) : 'No coach'} · ${term ? escape(term.name) : 'No term'}</div>
-            <div class="meta">${(c.students || []).length} students · ${c.activityIds.length} activities</div>
+            <div class="meta">${dayLabel(c.day)} ${escape(c.time || '')} · ${(c.students || []).length} students · ${WEEKS.filter(w => weekActs(c, w).length > 0).length}/10 weeks planned</div>
           </div>
           <div class="item-actions">
             <button class="icon-btn" onclick="editClass('${c.id}')" title="Edit">✎</button>
@@ -1505,21 +1675,52 @@ views['admin-classes'] = () => {
   `;
 };
 
+// Module state for the class form (persists across week-tab switches inside the modal)
+let _classDraft = { weeklyActivities: emptyWeeks(), week: 1, stage: 'blue' };
+
 function editClass(id) {
   const classes = load(KEY.classes, []);
   const coaches = load(KEY.coaches, []);
   const terms = load(KEY.terms, []);
-  const acts = load(KEY.activities, []);
-  const c = id ? classes.find(x => x.id === id) : { id: '', name: '', stage: 'blue', coachId: coaches[0]?.id || '', termId: terms[0]?.id || '', students: [], activityIds: [] };
+  const c = id ? classes.find(x => x.id === id) : {
+    id: '', name: '', stage: 'blue',
+    coachId: coaches[0]?.id || '', termId: terms[0]?.id || '',
+    day: 'tue', time: '16:00',
+    students: [], weeklyActivities: emptyWeeks()
+  };
   if (!c) return;
-  const stage = c.stage;
-  const stageActs = acts.filter(a => a.stage === stage);
-  openModal(`
+  // Seed draft state
+  _classDraft = {
+    weeklyActivities: { ...emptyWeeks(), ...(c.weeklyActivities || {}) },
+    week: 1,
+    stage: c.stage
+  };
+  openModal(renderClassForm(c, id, coaches, terms));
+  // Activate week 1 (color the pill + render the week's activity checkboxes)
+  switchClassWeek(1);
+}
+
+function renderClassForm(c, id, coaches, terms) {
+  return `
     <h3>${id ? 'Edit' : 'New'} Class</h3>
     <form onsubmit="saveClass(event, '${id || ''}')">
-      <div class="field"><label>Class Name</label><input id="cl-name" required value="${escape(c.name)}" placeholder="e.g. Tuesday 4pm Blue"></div>
+      <div class="field"><label>Class Name</label>
+        <input id="cl-name" required value="${escape(c.name)}" placeholder="e.g. Blue Beginners">
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="field"><label>Day</label>
+          <select id="cl-day">
+            ${DAYS.map(d => `<option value="${d.key}" ${c.day === d.key ? 'selected' : ''}>${d.label}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>Time</label>
+          <input id="cl-time" type="time" value="${escape(c.time || '16:00')}" required>
+        </div>
+      </div>
+
       <div class="field"><label>Stage</label>
-        <select id="cl-stage" onchange="reloadClassActivities(this.value, '${(c.activityIds||[]).join(',')}')">
+        <select id="cl-stage" onchange="onClassStageChange(this.value)">
           ${Object.entries(STAGES).map(([k, s]) => `<option value="${k}" ${c.stage === k ? 'selected' : ''}>${s.label}</option>`).join('')}
         </select>
       </div>
@@ -1537,50 +1738,97 @@ function editClass(id) {
         <label>Students <span class="selected-count">people the coach will train</span></label>
         <textarea id="cl-students" rows="3" placeholder="One name per line, or comma-separated">${escape((c.students || []).join('\n'))}</textarea>
       </div>
+
       <div class="field">
-        <label>Activities to teach <span class="selected-count" id="cl-count">${(c.activityIds || []).length} selected</span></label>
-        <div class="checkbox-list" id="cl-acts">
-          ${stageActs.map(a => `
-            <label class="checkbox-item">
-              <input type="checkbox" value="${a.id}" ${c.activityIds.includes(a.id) ? 'checked' : ''} onchange="updateClassCount()">
-              <span>${escape(a.name)}</span>
-            </label>
-          `).join('')}
-          ${stageActs.length === 0 ? '<div style="padding:10px; color:var(--text-dim); font-size:13px;">No activities for this stage. Create some first.</div>' : ''}
+        <label>Weekly activity plan <span class="selected-count" id="cl-week-summary"></span></label>
+        <div class="week-pills" id="cl-week-pills">
+          ${WEEKS.map(w => `<button type="button" class="week-pill ${w === 1 ? 'active' : ''}" onclick="switchClassWeek(${w})" data-week="${w}">W${w}</button>`).join('')}
         </div>
+        <div id="cl-week-acts-wrap" style="margin-top:8px;"></div>
+        <button type="button" class="btn btn-secondary" style="margin-top:8px; padding:10px;" onclick="applyWeekToAll()">Copy this week's activities to all 10 weeks</button>
       </div>
+
       <div class="actions">
         <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
         <button type="submit" class="btn btn-primary">${id ? 'Save' : 'Create'}</button>
       </div>
     </form>
-  `);
+  `;
 }
 
-function reloadClassActivities(stage, csvIds) {
-  const selected = (csvIds || '').split(',').filter(Boolean);
+// Called once after the modal HTML is in the DOM
+function _renderClassWeekActivities() {
+  const stage = _classDraft.stage;
+  const week = _classDraft.week;
+  const selected = _classDraft.weeklyActivities[week] || [];
   const acts = load(KEY.activities, []).filter(a => a.stage === stage);
   const html = acts.length === 0
-    ? '<div style="padding:10px; color:var(--text-dim); font-size:13px;">No activities for this stage.</div>'
-    : acts.map(a => `
-        <label class="checkbox-item">
-          <input type="checkbox" value="${a.id}" ${selected.includes(a.id) ? 'checked' : ''} onchange="updateClassCount()">
-          <span>${escape(a.name)}</span>
-        </label>`).join('');
-  document.getElementById('cl-acts').innerHTML = html;
-  updateClassCount();
+    ? '<div style="padding:10px; color:var(--text-dim); font-size:13px;">No activities for this stage. Create some first.</div>'
+    : `<div class="checkbox-list" id="cl-acts">
+        ${acts.map(a => `
+          <label class="checkbox-item">
+            <input type="checkbox" value="${a.id}" ${selected.includes(a.id) ? 'checked' : ''} onchange="onClassActToggle()">
+            <span>${escape(a.name)}</span>
+          </label>`).join('')}
+      </div>`;
+  document.getElementById('cl-week-acts-wrap').innerHTML = html;
+  updateWeekSummary();
 }
 
-function updateClassCount() {
-  const n = document.querySelectorAll('#cl-acts input[type=checkbox]:checked').length;
-  document.getElementById('cl-count').textContent = `${n} selected`;
+function _captureCurrentWeekSelection() {
+  // Read current checkboxes into draft state
+  const checked = Array.from(document.querySelectorAll('#cl-acts input[type=checkbox]:checked')).map(x => x.value);
+  _classDraft.weeklyActivities[_classDraft.week] = checked;
+}
+
+function onClassActToggle() {
+  _captureCurrentWeekSelection();
+  updateWeekSummary();
+}
+
+function switchClassWeek(week) {
+  _captureCurrentWeekSelection();
+  _classDraft.week = week;
+  // Update pill styles
+  document.querySelectorAll('#cl-week-pills .week-pill').forEach(el => {
+    const isActive = Number(el.dataset.week) === week;
+    el.classList.toggle('active', isActive);
+    el.style.background = isActive ? STAGES[_classDraft.stage].color : '';
+    el.style.color = isActive ? 'white' : '';
+    el.style.borderColor = isActive ? 'transparent' : '';
+  });
+  _renderClassWeekActivities();
+}
+
+function onClassStageChange(stage) {
+  _captureCurrentWeekSelection();
+  // Stage changed → previous selections may include activity IDs from a different stage; keep them anyway
+  // (admin can clear/re-pick). New stage: re-render checkbox list.
+  _classDraft.stage = stage;
+  // Update active week pill color
+  switchClassWeek(_classDraft.week);
+}
+
+function applyWeekToAll() {
+  _captureCurrentWeekSelection();
+  const src = _classDraft.weeklyActivities[_classDraft.week] || [];
+  WEEKS.forEach(w => { _classDraft.weeklyActivities[w] = [...src]; });
+  toast(`Applied to all 10 weeks (${src.length} activities)`);
+  updateWeekSummary();
+}
+
+function updateWeekSummary() {
+  const planned = WEEKS.filter(w => (_classDraft.weeklyActivities[w] || []).length > 0).length;
+  const thisWeek = (_classDraft.weeklyActivities[_classDraft.week] || []).length;
+  const el = document.getElementById('cl-week-summary');
+  if (el) el.textContent = `Week ${_classDraft.week}: ${thisWeek} selected · ${planned}/10 weeks planned`;
 }
 
 function saveClass(e, id) {
   e.preventDefault();
+  _captureCurrentWeekSelection();
   const classes = load(KEY.classes, []);
   const stage = document.getElementById('cl-stage').value;
-  const activityIds = Array.from(document.querySelectorAll('#cl-acts input[type=checkbox]:checked')).map(x => x.value);
   const students = document.getElementById('cl-students').value
     .split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
   const data = {
@@ -1589,8 +1837,10 @@ function saveClass(e, id) {
     section: STAGES[stage].section,
     coachId: document.getElementById('cl-coach').value,
     termId: document.getElementById('cl-term').value,
+    day: document.getElementById('cl-day').value,
+    time: document.getElementById('cl-time').value,
     students,
-    activityIds
+    weeklyActivities: { ..._classDraft.weeklyActivities }
   };
   if (id) {
     const i = classes.findIndex(x => x.id === id);
